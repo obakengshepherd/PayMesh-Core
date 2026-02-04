@@ -1,0 +1,179 @@
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# Kong Declarative Configuration  (kong.yml)
+#
+# Apply with:  kong config -d kong.yml
+#   or via the Kong Admin API on port 8444 (see docker-compose.yml)
+#
+# Architecture:
+#   Client  →  Kong (:8000)  →  payments  (:8080)
+#                            →  settlements (:8081)
+#                            →  reversals  (:8082)
+#                            →  reconciliation (:8083)
+#
+# Plugins applied globally then per-service where needed.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_format_version: "3.0"
+_metadata:
+  tags:
+    - paymesh
+    - api-gateway
+
+# ─── SERVICES (upstream targets) ─────────────────────────────────────────────
+services:
+  # ── Payments
+  - name: payments-service
+    url: http://payments:8080
+    tags: [payments]
+    routes:
+      - name: payments-authorize
+        paths: [/api/v1/payments/authorize]
+        methods: [POST]
+        tags: [payments, write]
+      - name: payments-get
+        paths: [/api/v1/payments]
+        methods: [GET]
+        tags: [payments, read]
+      - name: payments-get-by-id
+        paths: ["/api/v1/payments/(?P<id>[0-9a-fA-F-]{36})"]
+        methods: [GET]
+        tags: [payments, read]
+
+  # ── Settlements
+  - name: settlements-service
+    url: http://settlements:8081
+    tags: [settlements]
+    routes:
+      - name: settlements-create
+        paths: [/api/v1/settlements]
+        methods: [POST]
+        tags: [settlements, write]
+      - name: settlements-list
+        paths: [/api/v1/settlements]
+        methods: [GET]
+        tags: [settlements, read]
+      - name: settlements-get-by-id
+        paths: ["/api/v1/settlements/(?P<id>[0-9a-fA-F-]{36})"]
+        methods: [GET]
+        tags: [settlements, read]
+
+  # ── Reversals
+  - name: reversals-service
+    url: http://reversals:8082
+    tags: [reversals]
+    routes:
+      - name: reversals-create
+        paths: [/api/v1/reversals]
+        methods: [POST]
+        tags: [reversals, write]
+      - name: reversals-get-by-id
+        paths: ["/api/v1/reversals/(?P<id>[0-9a-fA-F-]{36})"]
+        methods: [GET]
+        tags: [reversals, read]
+      - name: reversals-by-payment
+        paths: ["/api/v1/reversals/by-payment/(?P<id>[0-9a-fA-F-]{36})"]
+        methods: [GET]
+        tags: [reversals, read]
+
+  # ── Reconciliation
+  - name: reconciliation-service
+    url: http://reconciliation:8083
+    tags: [reconciliation]
+    routes:
+      - name: reconciliation-run
+        paths: [/api/v1/reconciliation/run]
+        methods: [POST]
+        tags: [reconciliation, write]
+      - name: reconciliation-runs-get
+        paths: ["/api/v1/reconciliation/runs/(?P<id>[0-9a-fA-F-]{36})"]
+        methods: [GET]
+        tags: [reconciliation, read]
+      - name: reconciliation-discrepancies
+        paths: ["/api/v1/reconciliation/runs/(?P<id>[0-9a-fA-F-]{36})/discrepancies"]
+        methods: [GET]
+        tags: [reconciliation, read]
+      - name: reconciliation-resolve
+        paths: ["/api/v1/reconciliation/discrepancies/(?P<id>[0-9a-fA-F-]{36})/resolve"]
+        methods: [PATCH]
+        tags: [reconciliation, write]
+
+# ─── PLUGINS (global + per-route) ────────────────────────────────────────────
+plugins:
+  # ── 1. CORS — allow local Swagger / frontend dev servers
+  - name: cors
+    enabled: true
+    config:
+      origins:
+        - "http://localhost:3000"
+        - "http://localhost:8080"
+        - "http://localhost:8443"
+      methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      headers:
+        - Content-Type
+        - Authorization
+        - X-Idempotency-Key
+        - X-Request-Id
+      max_age: 3600
+      preflight_with_request_headers: false
+
+  # ── 2. Rate limiting — global cap to protect all services
+  - name: rate-limiting
+    enabled: true
+    config:
+      second: null
+      minute: 60          # 60 req / min per client IP
+      hour: 1000
+      day: null
+      policy: local       # per-Kong-node; use "cluster" with Redis in production
+      error_code: 429
+      error_message: "Too Many Requests – slow down."
+      fault_tolerant: true
+      limit_on_headers: false
+
+  # ── 3. Request-size limit — prevent payload bombing
+  - name: request-size-limiting
+    enabled: true
+    config:
+      max_payload_size: 10   # MB
+      unit: megabytes
+
+  # ── 4. Correlation-ID injection — stamp every request for distributed tracing
+  - name: correlation-id
+    enabled: true
+    config:
+      header_name: X-Request-Id
+      generator: uuid
+      echo_validated: true
+
+  # ── 5. Tighter rate limit on WRITE endpoints (POST / PATCH)
+  - name: rate-limiting
+    route: payments-authorize
+    enabled: true
+    config:
+      minute: 30          # payments are high-value → stricter cap
+      policy: local
+      error_code: 429
+      error_message: "Authorization rate limit exceeded."
+
+  - name: rate-limiting
+    route: settlements-create
+    enabled: true
+    config:
+      minute: 10          # batch settlements are rare
+      policy: local
+      error_code: 429
+
+  - name: rate-limiting
+    route: reversals-create
+    enabled: true
+    config:
+      minute: 20
+      policy: local
+      error_code: 429

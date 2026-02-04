@@ -1,0 +1,248 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# PayMesh Core – Full-Stack Docker Compose
+#
+# Usage:
+#   docker compose up --build -d       # first time (builds images)
+#   docker compose up -d               # subsequent (uses cached images)
+#   docker compose down -v             # tear down + remove volumes
+#
+# Ports exposed to host:
+#   8000  – Kong gateway (client entry point)
+#   8444  – Kong Admin API (manage routes / plugins)
+#   5432  – PostgreSQL (for local psql / pgAdmin)
+#   5672  – RabbitMQ AMQP
+#   15672 – RabbitMQ Management UI  (guest/guest in dev)
+#   6379  – Redis CLI access
+#   8080-8083 – Individual service Swagger UIs (bypass gateway for debugging)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+version: "3.9"
+
+# ─── Shared network — all containers see each other by service name ──────────
+networks:
+  paymesh-net:
+    driver: bridge
+
+# ─── Shared volumes ───────────────────────────────────────────────────────────
+volumes:
+  pg-data:          # PostgreSQL data persistence
+  rabbitmq-data:    # RabbitMQ data persistence
+  redis-data:       # Redis AOF persistence
+  kong-data:        # Kong's PostgreSQL (or file-based in db-less mode)
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# INFRASTRUCTURE
+# ═══════════════════════════════════════════════════════════════════════════════
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB:       postgres           # default DB; init.sql creates the rest
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"                         # expose to host for psql / pgAdmin
+    networks:
+      - paymesh-net
+    healthcheck:
+      test:        ["CMD-SHELL", "pg_isready -U postgres"]
+      interval:    5s
+      timeout:     3s
+      retries:     5
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --requirepass paymesh_dev
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - paymesh-net
+    healthcheck:
+      test:        ["CMD", "redis-cli", "-a", "paymesh_dev", "ping"]
+      interval:    5s
+      timeout:     3s
+      retries:     3
+
+  # ── RabbitMQ ──────────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"                         # AMQP
+      - "15672:15672"                       # Management UI
+    networks:
+      - paymesh-net
+    healthcheck:
+      test:        ["CMD", "rabbitmqctl", "status"]
+      interval:    10s
+      timeout:     5s
+      retries:     5
+
+  # ── RabbitMQ setup (one-shot: creates vhost, user, exchanges, queues) ─────
+  rabbitmq-setup:
+    image: alpine/curl
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./infra/rabbitmq/rabbitmq_setup.sh:/setup.sh:ro
+    entrypoint: ["sh", "/setup.sh"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 15672
+    networks:
+      - paymesh-net
+    restart: "no"                           # run once, then stop
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# API GATEWAY (Kong – db-less mode for simplicity)
+# ═══════════════════════════════════════════════════════════════════════════════
+  kong:
+    image: kong:latest
+    environment:
+      KONG_DATABASE: "off"                  # db-less mode: config from file
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "0.0.0.0:8444 ssl"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./gateway/kong.yml:/kong/kong.yml:ro
+    ports:
+      - "8000:8000"                         # proxy (HTTP)
+      - "8444:8444"                         # admin (HTTPS)
+    depends_on:
+      - payments
+      - settlements
+      - reversals
+      - reconciliation
+    networks:
+      - paymesh-net
+    healthcheck:
+      test:        ["CMD-SHELL", "kong health"]
+      interval:    10s
+      timeout:     5s
+      retries:     3
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MICROSERVICES
+# Build context is the REPO ROOT (PayMesh-Core/) so each Dockerfile
+# can COPY the shared project across the service boundary.
+# ═══════════════════════════════════════════════════════════════════════════════
+  payments:
+    build:
+      context: .                            # repo root
+      dockerfile: services/payments/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # ── Override appsettings via env (PAYMESH_ prefix stripped by .NET)
+      PAYMESH_ConnectionStrings__PaymentsDb: >-
+        Host=postgres;Port=5432;Database=paymesh_payments;
+        Username=paymesh;Password=paymesh_dev
+      PAYMESH_Redis__Url:       "redis,:paymesh_dev@redis:6379"
+      PAYMESH_RabbitMq__Host:   rabbitmq
+      PAYMESH_RabbitMq__Port:   "5672"
+      PAYMESH_RabbitMq__Username: paymesh
+      PAYMESH_RabbitMq__Password: paymesh_dev
+      PAYMESH_RabbitMq__VHost:  paymesh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq-setup:
+        condition: service_completed_successfully
+    networks:
+      - paymesh-net
+
+  settlements:
+    build:
+      context: .
+      dockerfile: services/settlements/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      PAYMESH_ConnectionStrings__SettlementsDb: >-
+        Host=postgres;Port=5432;Database=paymesh_settlements;
+        Username=paymesh;Password=paymesh_dev
+      PAYMESH_Redis__Url:       "redis,:paymesh_dev@redis:6379"
+      PAYMESH_RabbitMq__Host:   rabbitmq
+      PAYMESH_RabbitMq__Port:   "5672"
+      PAYMESH_RabbitMq__Username: paymesh
+      PAYMESH_RabbitMq__Password: paymesh_dev
+      PAYMESH_RabbitMq__VHost:  paymesh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq-setup:
+        condition: service_completed_successfully
+    networks:
+      - paymesh-net
+
+  reversals:
+    build:
+      context: .
+      dockerfile: services/reversals/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      PAYMESH_ConnectionStrings__ReversalsDb: >-
+        Host=postgres;Port=5432;Database=paymesh_reversals;
+        Username=paymesh;Password=paymesh_dev
+      PAYMESH_Redis__Url:       "redis,:paymesh_dev@redis:6379"
+      PAYMESH_RabbitMq__Host:   rabbitmq
+      PAYMESH_RabbitMq__Port:   "5672"
+      PAYMESH_RabbitMq__Username: paymesh
+      PAYMESH_RabbitMq__Password: paymesh_dev
+      PAYMESH_RabbitMq__VHost:  paymesh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq-setup:
+        condition: service_completed_successfully
+    networks:
+      - paymesh-net
+
+  reconciliation:
+    build:
+      context: .
+      dockerfile: services/reconciliation/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      PAYMESH_ConnectionStrings__ReconciliationDb: >-
+        Host=postgres;Port=5432;Database=paymesh_reconciliation;
+        Username=paymesh;Password=paymesh_dev
+      PAYMESH_Redis__Url:       "redis,:paymesh_dev@redis:6379"
+      PAYMESH_RabbitMq__Host:   rabbitmq
+      PAYMESH_RabbitMq__Port:   "5672"
+      PAYMESH_RabbitMq__Username: paymesh
+      PAYMESH_RabbitMq__Password: paymesh_dev
+      PAYMESH_RabbitMq__VHost:  paymesh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq-setup:
+        condition: service_completed_successfully
+    networks:
+      - paymesh-net

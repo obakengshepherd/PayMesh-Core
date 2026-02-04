@@ -1,0 +1,255 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# PayMesh Core – K8s Namespace + Infrastructure
+# Apply: kubectl apply -f infra/k8s/namespace.yaml
+#        kubectl apply -f infra/k8s/infrastructure.yaml
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Namespace ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paymesh
+  labels:
+    app.kubernetes.io/part-of: paymesh-core
+---
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# PostgreSQL  (StatefulSet — stable pod identity matters for replication)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: paymesh
+  labels:
+    app: postgres
+    app.kubernetes.io/part-of: paymesh-core
+spec:
+  serviceName: "postgres"
+  replicas: 1                               # scale to 2+ with Citus / streaming replication
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: paymesh-secrets
+                  key:  POSTGRES_PASSWORD    # reusing paymesh_dev for dev; prod = separate
+            - name: POSTGRES_DB
+              value: postgres
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: initdb
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          resources:
+            requests:
+              cpu:    250m
+              memory: 512Mi
+            limits:
+              cpu:    500m
+              memory: 1Gi
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: initdb
+          configMap:
+            name: postgres-init-script
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+
+# ConfigMap wrapping the init SQL for k8s volume mount
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+  namespace: paymesh
+data:
+  init.sql: |
+    DO $$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'paymesh') THEN
+            CREATE ROLE paymesh WITH LOGIN PASSWORD 'paymesh_dev';
+        END IF;
+    END
+    $$;
+    CREATE DATABASE paymesh_payments     OWNER = paymesh ENCODING = 'UTF8' TEMPLATE = template0;
+    CREATE DATABASE paymesh_settlements  OWNER = paymesh ENCODING = 'UTF8' TEMPLATE = template0;
+    CREATE DATABASE paymesh_reversals    OWNER = paymesh ENCODING = 'UTF8' TEMPLATE = template0;
+    CREATE DATABASE paymesh_reconciliation OWNER = paymesh ENCODING = 'UTF8' TEMPLATE = template0;
+    GRANT ALL PRIVILEGES ON DATABASE paymesh_payments        TO paymesh;
+    GRANT ALL PRIVILEGES ON DATABASE paymesh_settlements     TO paymesh;
+    GRANT ALL PRIVILEGES ON DATABASE paymesh_reversals       TO paymesh;
+    GRANT ALL PRIVILEGES ON DATABASE paymesh_reconciliation  TO paymesh;
+---
+
+# PostgreSQL Service (ClusterIP — internal only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: paymesh
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# Redis  (Deployment — stateless cache is fine for single-node)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: paymesh
+  labels:
+    app: redis
+    app.kubernetes.io/part-of: paymesh-core
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command: ["redis-server", "--appendonly", "yes", "--requirepass", "paymesh_dev"]
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              cpu:    100m
+              memory: 128Mi
+            limits:
+              cpu:    250m
+              memory: 256Mi
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "-a", "paymesh_dev", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: paymesh
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# RabbitMQ  (StatefulSet — clustered RabbitMQ needs stable hostnames)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+  namespace: paymesh
+  labels:
+    app: rabbitmq
+    app.kubernetes.io/part-of: paymesh-core
+spec:
+  serviceName: "rabbitmq"
+  replicas: 1                               # scale to 3 for HA cluster
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3-management-alpine
+          ports:
+            - containerPort: 5672
+              name: amqp
+            - containerPort: 15672
+              name: management
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              value: guest
+            - name: RABBITMQ_DEFAULT_PASS
+              value: guest
+          resources:
+            requests:
+              cpu:    250m
+              memory: 512Mi
+            limits:
+              cpu:    500m
+              memory: 1Gi
+          livenessProbe:
+            exec:
+              command: ["rabbitmqctl", "status"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            exec:
+              command: ["rabbitmqctl", "status"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes: []                           # RabbitMQ data is ephemeral in dev
+---
+
+# Headless service (required for StatefulSet DNS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: paymesh
+spec:
+  clusterIP: None                           # headless
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672

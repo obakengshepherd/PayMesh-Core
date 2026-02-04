@@ -1,0 +1,72 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "services", "services", "{5854FF58-B8C5-05C6-5BF2-ACE42193F22B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "payments", "payments", "{D8AFF377-A933-C61A-6A84-6680BF48FD58}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayMesh.Payments", "services\payments\PayMesh.Payments.csproj", "{4CB1DC99-4153-4598-0F63-57C3F14DD7A4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "reconciliation", "reconciliation", "{F1FC52E7-DE3B-F5C0-41A8-449EB6ABAC98}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayMesh.Reconciliation", "services\reconciliation\PayMesh.Reconciliation.csproj", "{605A891C-0711-C60C-40C8-743067761E0A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "reversals", "reversals", "{388F9767-F701-6D21-D14B-DA59072C68B5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayMesh.Reversals", "services\reversals\PayMesh.Reversals.csproj", "{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "settlements", "settlements", "{9A63007C-6066-1CD5-714F-616A7FE2E366}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayMesh.Settlements", "services\settlements\PayMesh.Settlements.csproj", "{F1230194-3224-94F5-DE47-73131488BB32}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shared", "Shared", "{A5EA1F1E-CB03-3F21-7936-AD93D9E269C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayMesh.Shared", "services\Shared\PayMesh.Shared.csproj", "{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4CB1DC99-4153-4598-0F63-57C3F14DD7A4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4CB1DC99-4153-4598-0F63-57C3F14DD7A4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4CB1DC99-4153-4598-0F63-57C3F14DD7A4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4CB1DC99-4153-4598-0F63-57C3F14DD7A4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{605A891C-0711-C60C-40C8-743067761E0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{605A891C-0711-C60C-40C8-743067761E0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{605A891C-0711-C60C-40C8-743067761E0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{605A891C-0711-C60C-40C8-743067761E0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1230194-3224-94F5-DE47-73131488BB32}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1230194-3224-94F5-DE47-73131488BB32}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1230194-3224-94F5-DE47-73131488BB32}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1230194-3224-94F5-DE47-73131488BB32}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{D8AFF377-A933-C61A-6A84-6680BF48FD58} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
+		{4CB1DC99-4153-4598-0F63-57C3F14DD7A4} = {D8AFF377-A933-C61A-6A84-6680BF48FD58}
+		{F1FC52E7-DE3B-F5C0-41A8-449EB6ABAC98} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
+		{605A891C-0711-C60C-40C8-743067761E0A} = {F1FC52E7-DE3B-F5C0-41A8-449EB6ABAC98}
+		{388F9767-F701-6D21-D14B-DA59072C68B5} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
+		{ABAC3C7D-B5F6-8D64-9A1F-3EFF0FD33A9D} = {388F9767-F701-6D21-D14B-DA59072C68B5}
+		{9A63007C-6066-1CD5-714F-616A7FE2E366} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
+		{F1230194-3224-94F5-DE47-73131488BB32} = {9A63007C-6066-1CD5-714F-616A7FE2E366}
+		{A5EA1F1E-CB03-3F21-7936-AD93D9E269C9} = {5854FF58-B8C5-05C6-5BF2-ACE42193F22B}
+		{1A369BCA-95DE-FB26-9CFE-F61FAD1B89DA} = {A5EA1F1E-CB03-3F21-7936-AD93D9E269C9}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {B3F8A198-A63C-4F3B-8129-E7C2D0B7AEE2}
+	EndGlobalSection
+EndGlobal

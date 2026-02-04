@@ -1,0 +1,36 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# PayMesh Core – Kubernetes ConfigMap
+#
+# Non-secret configuration shared across all services.
+# Secret values (passwords, signing keys) live in k8s Secrets — see secrets.yaml
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: paymesh-config
+  namespace: paymesh
+  labels:
+    app.kubernetes.io/part-of: paymesh-core
+data:
+  # ── PostgreSQL host (same for all DBs; each service uses its own database)
+  POSTGRES_HOST: "postgres.paymesh.svc.cluster.local"
+  POSTGRES_PORT: "5432"
+
+  # ── Redis
+  REDIS_HOST: "redis.paymesh.svc.cluster.local"
+  REDIS_PORT: "6379"
+
+  # ── RabbitMQ
+  RABBITMQ_HOST: "rabbitmq.paymesh.svc.cluster.local"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_VHOST: "paymesh"
+
+  # ── Service Auth (non-secret portion)
+  SERVICE_AUTH_ISSUER: "paymesh-internal"
+  SERVICE_AUTH_TRUSTED_SERVICES: "payments-service,settlements-service,reversals-service,reconciliation-service,gateway"
+
+  # ── Per-service audience labels (each Deployment sets its own via env var)
+  PAYMENTS_AUDIENCE:       "payments-service"
+  SETTLEMENTS_AUDIENCE:    "settlements-service"
+  REVERSALS_AUDIENCE:      "reversals-service"
+  RECONCILIATION_AUDIENCE: "reconciliation-service"
