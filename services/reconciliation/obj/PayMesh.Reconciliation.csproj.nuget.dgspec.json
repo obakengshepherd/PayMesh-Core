@@ -157,11 +157,15 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "dependencies": {
-            "Microsoft.AspNetCore.Http.Abstractions": {
+            "Microsoft.Extensions.Caching.Abstractions": {
               "target": "Package",
               "version": "[8.0.*, )"
             },
-            "Microsoft.Extensions.Caching.Abstractions": {
+            "Microsoft.Extensions.Caching.StackExchangeRedis": {
+              "target": "Package",
+              "version": "[8.0.*, )"
+            },
+            "Microsoft.Extensions.Options.ConfigurationExtensions": {
               "target": "Package",
               "version": "[8.0.*, )"
             },

@@ -22,7 +22,7 @@ public class PaymentService
 {
     private readonly PaymentsDbContext _db;
     private readonly EventPublisher   _publisher;
-    private readonly ILogger          _logger;
+    private readonly Serilog.ILogger  _logger;
 
     // ── In production these would be injected config values
     private static readonly TimeSpan AuthorizationWindow = TimeSpan.FromHours(24);
@@ -45,7 +45,7 @@ public class PaymentService
 
         // ── 1. DB-layer idempotency guard
         var existing = await _db.Payments
-            .FirstOrDefault(p => p.IdempotencyKey == request.IdempotencyKey);
+            .FirstOrDefaultAsync(p => p.IdempotencyKey == request.IdempotencyKey);
 
         if (existing != null)
         {
@@ -77,7 +77,7 @@ public class PaymentService
         };
 
         _db.Payments.Add(payment);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync();;
 
         _logger.Information("Payment {Id} persisted in PENDING state", payment.Id);
 

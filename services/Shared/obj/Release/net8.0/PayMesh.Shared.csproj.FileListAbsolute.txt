@@ -1,0 +1,13 @@
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.csproj.AssemblyReference.cache
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.AssemblyInfoInputs.cache
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.AssemblyInfo.cs
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.csproj.CoreCompileInputs.cache
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.sourcelink.json
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\bin\Release\net8.0\PayMesh.Shared.deps.json
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\bin\Release\net8.0\PayMesh.Shared.dll
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\bin\Release\net8.0\PayMesh.Shared.pdb
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.dll
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\refint\PayMesh.Shared.dll
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\PayMesh.Shared.pdb
+C:\Users\obake\Downloads\GrandTour\PayMesh Core\services\Shared\obj\Release\net8.0\ref\PayMesh.Shared.dll

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using PayMesh.Reconciliation.Services;
 using PayMesh.Shared.Contracts;
 
@@ -84,15 +85,23 @@ public class ReconciliationController : ControllerBase
     /// Mark a discrepancy as resolved with an operator note.
     /// </summary>
     /// <param name="discrepancyId">Discrepancy UUID</param>
-    /// <param name="body">Resolution payload</param>
+    /// <param name="request">Resolution payload with operator note</param>
     [HttpPatch("discrepancies/{discrepancyId:guid}/resolve")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ResolveDiscrepancy(
         Guid discrepancyId,
-        [FromBody] { string Note; } body)
+        [FromBody] ResolveDiscrepancyRequest request)
     {
-        var resolved = await _service.ResolveDiscrepancyAsync(discrepancyId, body.Note);
+        if (string.IsNullOrWhiteSpace(request?.Note))
+            return BadRequest(new ApiResponse<object>
+            {
+                Success    = false,
+                Error      = "Resolution note is required.",
+                StatusCode = 400
+            });
+
+        var resolved = await _service.ResolveDiscrepancyAsync(discrepancyId, request.Note);
         if (!resolved)
             return NotFound(new ApiResponse<object> { Success = false, Error = "Discrepancy not found.", StatusCode = 404 });
 
@@ -104,3 +113,12 @@ public class ReconciliationController : ControllerBase
         });
     }
 }
+
+/// <summary>
+/// Request DTO for resolving discrepancies.
+/// </summary>
+public class ResolveDiscrepancyRequest
+{
+    public string Note { get; set; } = string.Empty;
+}
+

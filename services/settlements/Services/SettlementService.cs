@@ -22,7 +22,7 @@ public class SettlementService
 {
     private readonly SettlementsDbContext _db;
     private readonly EventPublisher     _publisher;
-    private readonly ILogger            _logger;
+    private readonly Serilog.ILogger    _logger;
 
     private const double InterchangeRate = 0.015;   // 1.5 %
     private const double PlatformRate    = 0.003;   // 0.3 %
@@ -42,7 +42,7 @@ public class SettlementService
 
         // ── Idempotency (DB-layer)
         var existing = await _db.Settlements
-            .FirstOrDefault(s => s.IdempotencyKey == request.IdempotencyKey);
+            .FirstOrDefaultAsync(s => s.IdempotencyKey == request.IdempotencyKey);
         if (existing != null)
         {
             _logger.Information("Idempotent replay for settlement {Key}", request.IdempotencyKey);

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -68,7 +69,8 @@ public class ServiceAuthMiddleware
         }
 
         var authHeader = context.Request.Headers.Authorization;
-        if (string.IsNullOrEmpty(authHeader) || !authHeader.StartsWith("Bearer "))
+        var authHeaderStr = authHeader.ToString();
+        if (string.IsNullOrEmpty(authHeaderStr) || !authHeaderStr.StartsWith("Bearer "))
         {
             _logger.LogWarning("Missing or malformed Authorization header from {IP}",
                 context.Connection.RemoteIpAddress);
@@ -78,7 +80,7 @@ public class ServiceAuthMiddleware
             return;
         }
 
-        var token = authHeader.Substring(7);   // strip "Bearer "
+        var token = authHeaderStr.Substring(7);   // strip "Bearer "
 
         try
         {
@@ -139,12 +141,12 @@ public class ServiceAuthMiddleware
         }
 
         // ── iss check (must be in trusted list)
-        var iss = claims.GetValueOrDefault("iss")?.GetString() ?? "";
+        var iss = claims.TryGetValue("iss", out var issEl) ? issEl.GetString() ?? "" : "";
         if (!_options.TrustedServices.Contains(iss))
             throw new Exception($"Untrusted issuer: {iss}");
 
         // ── aud check
-        var aud = claims.GetValueOrDefault("aud")?.GetString() ?? "";
+        var aud = claims.TryGetValue("aud", out var audEl) ? audEl.GetString() ?? "" : "";
         if (aud != _options.Audience)
             throw new Exception($"Audience mismatch. Expected {_options.Audience}, got {aud}.");
 
@@ -154,8 +156,8 @@ public class ServiceAuthMiddleware
             dotnetClaims.Add(new Claim(ClaimTypes.Name, sub.GetString()!));
         if (claims.TryGetValue("svc_id", out var svcId))
             dotnetClaims.Add(new Claim("svc_id", svcId.GetString()!));
-        dotnetClaims.Add(new Claim(ClaimTypes.Issuer, iss));
-        dotnetClaims.Add(new Claim(ClaimTypes.Audience, aud));
+        dotnetClaims.Add(new Claim("iss", iss));
+        dotnetClaims.Add(new Claim("aud", aud));
 
         return dotnetClaims;
     }

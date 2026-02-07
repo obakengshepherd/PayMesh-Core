@@ -3,6 +3,7 @@ using PayMesh.Settlements.Services;
 using PayMesh.Shared.Messaging;
 using PayMesh.Shared.Middleware;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -12,7 +13,7 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.WithProperty("Service", "PayMesh.Settlements")
     .CreateLogger();
 
-var builder = WebApplication.CreateBuilder<IWebApplication>();
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration
     .SetBasePath(Directory.GetCurrentDirectory())
@@ -25,11 +26,11 @@ builder.Services.AddDbContext<SettlementsDbContext>(options =>
 {
     var connStr = builder.Configuration.GetConnectionString("SettlementsDb")
                   ?? throw new InvalidOperationException("ConnectionStrings:SettlementsDb is required.");
-    options.UseNpgsql(connStr).UseSnakeCaseNamingConvention();
+    options.UseNpgsql(connStr);
 });
 
 var redisUrl = builder.Configuration["Redis:Url"] ?? "localhost:6379";
-builder.Services.AddDistributedRedisCache(options => options.Configuration = redisUrl);
+builder.Services.AddStackExchangeRedisCache(options => options.Configuration = redisUrl);
 
 builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection("RabbitMq"));
 builder.Services.AddSingleton<EventPublisher>(sp =>
@@ -40,23 +41,30 @@ builder.Services.AddSingleton<EventPublisher>(sp =>
 
 builder.Services.Configure<ServiceAuthOptions>(builder.Configuration.GetSection("ServiceAuth"));
 builder.Services.AddScoped<SettlementService>();
+builder.Services.AddSingleton<SettlementEventConsumer>(sp =>
+{
+    var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<RabbitMqOptions>>().Value;
+    var db = sp.GetRequiredService<SettlementsDbContext>();
+    var service = sp.GetRequiredService<SettlementService>();
+    return new SettlementEventConsumer(opts, db, service);
+});
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.Info
+    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
     {
         Title = "PayMesh – Settlements Service", Version = "v1",
         Description = "Batch settlement processing with fee calculation and bank submission."
     });
 });
 
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<SettlementsDbContext>("PostgreSQL");
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
 app.UseSerilogRequestLogging();
+app.UseCorrelationContext();
 app.UseServiceAuth();
 app.UseIdempotency();
 app.UseSwagger();
@@ -64,7 +72,7 @@ app.UseSwaggerUI();
 app.UseRouting();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthCheck("/health");
+app.MapHealthChecks("/health");
 
 using (var scope = app.Services.CreateScope())
 {

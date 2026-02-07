@@ -27,7 +27,7 @@ public class ReconciliationService
 {
     private readonly ReconciliationDbContext _db;
     private readonly EventPublisher         _publisher;
-    private readonly ILogger                _logger;
+    private readonly Serilog.ILogger        _logger;
 
     public ReconciliationService(ReconciliationDbContext db, EventPublisher publisher)
     {
@@ -44,7 +44,7 @@ public class ReconciliationService
 
         // ── Idempotency
         var existing = await _db.ReconciliationRuns
-            .FirstOrDefault(r => r.IdempotencyKey == request.IdempotencyKey);
+            .FirstOrDefaultAsync(r => r.IdempotencyKey == request.IdempotencyKey);
         if (existing != null)
         {
             _logger.Information("Idempotent replay for reconciliation {Key}", request.IdempotencyKey);
@@ -288,8 +288,8 @@ public class ReconciliationService
     }
 
     // ── Tiny internal DTOs for the matching logic
-    private record InternalRecord(Guid PaymentId, decimal Amount, string Status, DateTimeOffset Timestamp);
-    private record ExternalRecord(Guid PaymentId, decimal Amount, string Status);
+    private class InternalRecord { public Guid PaymentId { get; set; } public decimal Amount { get; set; } public string Status { get; set; } public DateTimeOffset Timestamp { get; set; } }
+    private class ExternalRecord { public Guid PaymentId { get; set; } public decimal Amount { get; set; } public string Status { get; set; } }
 
     private async Task<ReconciliationResult> BuildResultAsync(ReconciliationRun run)
     {

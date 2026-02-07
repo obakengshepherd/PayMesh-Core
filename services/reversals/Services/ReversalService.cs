@@ -21,7 +21,7 @@ public class ReversalService
 {
     private readonly ReversalsDbContext _db;
     private readonly EventPublisher    _publisher;
-    private readonly ILogger           _logger;
+    private readonly Serilog.ILogger   _logger;
 
     private static readonly TimeSpan ReversalWindow = TimeSpan.FromDays(30);
 
@@ -40,7 +40,7 @@ public class ReversalService
 
         // ── Idempotency
         var existing = await _db.Reversals
-            .FirstOrDefault(r => r.IdempotencyKey == request.IdempotencyKey);
+            .FirstOrDefaultAsync(r => r.IdempotencyKey == request.IdempotencyKey);
         if (existing != null)
         {
             _logger.Information("Idempotent replay for reversal key {Key}", request.IdempotencyKey);

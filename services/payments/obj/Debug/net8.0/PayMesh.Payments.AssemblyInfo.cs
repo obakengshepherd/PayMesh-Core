@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PayMesh.Payments")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4c4330888d08cd4f5a3544a25ba916f70b36af54")]
 [assembly: System.Reflection.AssemblyProductAttribute("PayMesh.Payments")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PayMesh.Payments")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayMesh Core — Testing Protocol</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #0f1419;
+            --bg-tertiary: #151a20;
+            --accent-green: #00ff88;
+            --accent-orange: #ff6b35;
+            --accent-blue: #00d4ff;
+            --text-primary: #e6e8eb;
+            --text-secondary: #8f9ba8;
+            --text-muted: #4a5568;
+            --border: #1e2530;
+            --glow: rgba(0, 255, 136, 0.3);
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 212, 255, 0.03) 0%, transparent 50%);
+        }
+
+        /* Animated grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+            z-index: -1;
+            animation: gridPulse 20s ease-in-out infinite;
+        }
+
+        @keyframes gridPulse {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.4; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 2px solid var(--border);
+            padding: 3rem 0;
+            margin-bottom: 4rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue), var(--accent-orange));
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 30px var(--glow);
+            animation: glowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        .tagline {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-top: 0.5rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--accent-green);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            gap: 1rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        nav a:hover {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Section styling */
+        section {
+            margin-bottom: 4rem;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        section:nth-child(1) { animation-delay: 0.1s; }
+        section:nth-child(2) { animation-delay: 0.2s; }
+        section:nth-child(3) { animation-delay: 0.3s; }
+        section:nth-child(4) { animation-delay: 0.4s; }
+        section:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h2::before {
+            content: '//';
+            color: var(--accent-orange);
+            font-weight: 400;
+        }
+
+        h3 {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.3rem;
+            margin: 2rem 0 1rem;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            margin: 1.5rem 0 0.75rem;
+            color: var(--accent-green);
+        }
+
+        /* Code blocks */
+        pre {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent-green);
+            padding: 1.5rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        pre::before {
+            content: attr(data-lang);
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--accent-green);
+            color: var(--bg-primary);
+            padding: 0.25rem 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+            background: var(--bg-tertiary);
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+
+        /* Step cards */
+        .step-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            margin: 1.5rem 0;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .step-card:hover {
+            border-color: var(--accent-green);
+            box-shadow: 0 8px 30px rgba(0, 255, 136, 0.15);
+            transform: translateX(5px);
+        }
+
+        .step-number {
+            position: absolute;
+            top: -1rem;
+            left: 2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-orange);
+            background: var(--bg-primary);
+            padding: 0 1rem;
+            line-height: 1;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+        }
+
+        thead {
+            background: var(--bg-tertiary);
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        th {
+            color: var(--accent-green);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 700;
+        }
+
+        tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        /* Alert boxes */
+        .alert {
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-left: 4px solid var(--accent-orange);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent-orange);
+        }
+
+        .alert.success {
+            border-left-color: var(--accent-green);
+        }
+
+        .alert.info {
+            border-left-color: var(--accent-blue);
+        }
+
+        .alert-title {
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--accent-orange);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.85rem;
+        }
+
+        .alert.success .alert-title {
+            color: var(--accent-green);
+        }
+
+        .alert.info .alert-title {
+            color: var(--accent-blue);
+        }
+
+        /* Command line prompts */
+        .cmd {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+        }
+
+        .cmd::before {
+            content: '❯';
+            color: var(--accent-orange);
+        }
+
+        /* Footer */
+        footer {
+            border-top: 2px solid var(--border);
+            padding: 3rem 0;
+            margin-top: 6rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        .endpoint-badge {
+            display: inline-block;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--accent-blue);
+            padding: 0.3rem 0.8rem;
+            margin: 0.2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--accent-blue);
+            border-radius: 3px;
+        }
+
+        .method-get {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .method-post {
+            border-color: var(--accent-orange);
+            color: var(--accent-orange);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            pre {
+                font-size: 0.75rem;
+            }
+
+            .step-card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Link styling */
+        a:not(nav a) {
+            color: var(--accent-blue);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.3s ease;
+        }
+
+        a:not(nav a):hover {
+            border-bottom-color: var(--accent-blue);
+        }
+
+        ul, ol {
+            margin-left: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        li {
+            margin: 0.5rem 0;
+        }
+
+        strong {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .terminal-window {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .terminal-header {
+            background: var(--bg-tertiary);
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red { background: #ff5f56; }
+        .dot-yellow { background: #ffbd2e; }
+        .dot-green { background: #27c93f; }
+
+        .terminal-body {
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        .terminal-prompt {
+            color: var(--accent-green);
+        }
+
+        .terminal-comment {
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div>
+                    <div class="logo">PAYMESH</div>
+                    <div class="tagline">Testing Protocol v1.0</div>
+                </div>
+                <div style="margin-left: auto;">
+                    <span class="status-badge">System Ready</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="container">
+        <a href="#prerequisites">Prerequisites</a>
+        <a href="#startup">Startup</a>
+        <a href="#health">Health Checks</a>
+        <a href="#payments">Payments</a>
+        <a href="#settlements">Settlements</a>
+        <a href="#reversals">Reversals</a>
+        <a href="#reconciliation">Reconciliation</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+    </nav>
+
+    <main class="container">
+        <section id="intro">
+            <h2>Complete Testing Guide</h2>
+            <p>This protocol walks you through every layer of PayMesh Core — from cold boot to full end-to-end payment lifecycle validation. By the end, you'll have executed payment authorization, settlement batching, partial reversals, and a reconciliation run with artificial discrepancies.</p>
+            
+            <div class="alert info">
+                <div class="alert-title">⚡ Quick Context</div>
+                <p>PayMesh is a <strong>distributed payment orchestration platform</strong> built for South African financial infrastructure. It implements four core workflows:</p>
+                <ul>
+                    <li><strong>Authorization</strong> — validate & approve payment requests</li>
+                    <li><strong>Settlement</strong> — batch authorized payments into bank sweeps</li>
+                    <li><strong>Reversal</strong> — full or partial refunds with compliance tracking</li>
+                    <li><strong>Reconciliation</strong> — two-way match between internal ledger and bank statements</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="prerequisites">
+            <h2>Prerequisites</h2>
+            
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <h4>Verify System Requirements</h4>
+                <p>Ensure the following are installed and operational:</p>
+                <ul>
+                    <li><strong>Docker Desktop</strong> (running and healthy)</li>
+                    <li><strong>PowerShell 7+</strong> or Bash</li>
+                    <li><strong>.NET 8 SDK</strong> (optional, for local builds)</li>
+                    <li><strong>curl</strong> or <strong>Postman</strong> (for API testing)</li>
+                </ul>
+
+                <div class="terminal-window">
+                    <div class="terminal-header">
+                        <div class="terminal-dot dot-red"></div>
+                        <div class="terminal-dot dot-yellow"></div>
+                        <div class="terminal-dot dot-green"></div>
+                    </div>
+                    <div class="terminal-body">
+                        <div class="terminal-prompt">❯ docker --version</div>
+                        <div>Docker version 24.0.7, build afdd53b</div>
+                        <br>
+                        <div class="terminal-prompt">❯ docker compose version</div>
+                        <div>Docker Compose version v2.23.0</div>
+                        <br>
+                        <div class="terminal-prompt">❯ pwsh --version</div>
+                        <div>PowerShell 7.4.0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">02</div>
+                <h4>Extract PayMesh-Core.zip</h4>
+                <p>Unzip the archive to a location with no spaces in the path (e.g., <code>C:\Projects\PayMesh-Core</code> or <code>~/dev/PayMesh-Core</code>).</p>
+            </div>
+        </section>
+
+        <section id="startup">
+            <h2>Startup Procedure</h2>
+
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <h4>Launch the Full Stack</h4>
+                <p>Navigate to the PayMesh-Core directory and run the bootstrap script:</p>
+
+                <pre data-lang="powershell">cd PayMesh-Core
+.\setup.ps1</pre>
+
+                <p>This single command will:</p>
+                <ul>
+                    <li>Verify Docker is running</li>
+                    <li>Build all 4 service images in parallel</li>
+                    <li>Start PostgreSQL, Redis, RabbitMQ, Kong, and all microservices</li>
+                    <li>Execute database migrations</li>
+                    <li>Configure RabbitMQ topology (vhost, exchanges, queues)</li>
+                    <li>Run health checks on every service</li>
+                </ul>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Output</div>
+                    <p>The script will print a dashboard showing all service URLs. You should see:</p>
+                    <pre data-lang="terminal">═══ PayMesh is Running ═══
+
+  Kong Gateway (client entry)    http://localhost:8000
+  Kong Admin API                 https://localhost:8444
+
+  Payments     Swagger           http://localhost:8080/swagger
+  Settlements  Swagger           http://localhost:8081/swagger
+  Reversals    Swagger           http://localhost:8082/swagger
+  Reconciliation Swagger         http://localhost:8083/swagger
+
+  RabbitMQ Management UI         http://localhost:15672
+  PostgreSQL (psql)              localhost:5432
+  Redis CLI                      localhost:6379</pre>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">04</div>
+                <h4>Verify All Containers Are Up</h4>
+                <pre data-lang="bash">docker compose ps</pre>
+                <p>You should see 8 containers in the "running" state:</p>
+                <ul>
+                    <li><code>paymesh-core-postgres-1</code></li>
+                    <li><code>paymesh-core-redis-1</code></li>
+                    <li><code>paymesh-core-rabbitmq-1</code></li>
+                    <li><code>paymesh-core-kong-1</code></li>
+                    <li><code>paymesh-core-payments-1</code></li>
+                    <li><code>paymesh-core-settlements-1</code></li>
+                    <li><code>paymesh-core-reversals-1</code></li>
+                    <li><code>paymesh-core-reconciliation-1</code></li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="health">
+            <h2>Health Check Matrix</h2>
+            <p>Before executing any API calls, verify every service is responding:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Endpoint</th>
+                        <th>Expected Response</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Payments</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:8080/health</code></td>
+                        <td>200 OK</td>
+                    </tr>
+                    <tr>
+                        <td>Settlements</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:8081/health</code></td>
+                        <td>200 OK</td>
+                    </tr>
+                    <tr>
+                        <td>Reversals</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:8082/health</code></td>
+                        <td>200 OK</td>
+                    </tr>
+                    <tr>
+                        <td>Reconciliation</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:8083/health</code></td>
+                        <td>200 OK</td>
+                    </tr>
+                    <tr>
+                        <td>Kong Gateway</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:8000</code></td>
+                        <td>404 (expected — no route at root)</td>
+                    </tr>
+                    <tr>
+                        <td>RabbitMQ Mgmt</td>
+                        <td><span class="endpoint-badge method-get">GET</span> <code>http://localhost:15672</code></td>
+                        <td>Login page</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <pre data-lang="bash"># Quick health check loop
+curl -s http://localhost:8080/health && echo " ✓ Payments"
+curl -s http://localhost:8081/health && echo " ✓ Settlements"
+curl -s http://localhost:8082/health && echo " ✓ Reversals"
+curl -s http://localhost:8083/health && echo " ✓ Reconciliation"</pre>
+        </section>
+
+        <section id="payments">
+            <h2>Test 1: Payment Authorization</h2>
+
+            <div class="step-card">
+                <div class="step-number">07</div>
+                <h4>Check Service Health</h4>
+                <p>Each service exposes a <code>/health</code> endpoint for Kubernetes liveness/readiness probes:</p>
+
+                <pre data-lang="bash">curl http://localhost:8080/health        # Payments
+curl http://localhost:8081/health        # Settlements
+curl http://localhost:8082/health        # Reversals
+curl http://localhost:8083/health        # Reconciliation</pre>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Response</div>
+                    <pre data-lang="json">{"status":"Healthy","description":"Service running normally"}</pre>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">08</div>
+                <h4>Understand Middleware &amp; Event Architecture</h4>
+                <p><strong>CorrelationContextMiddleware:</strong> Automatically injects three tracing headers on every HTTP request:</p>
+                <ul>
+                    <li><code>X-Correlation-ID</code> — Main trace identifier (persisted in logs &amp; DB)</li>
+                    <li><code>X-Request-Id</code> — HTTP-level request identifier</li>
+                    <li><code>X-Trace-Id</code> — Distributed tracing identifier</li>
+                </ul>
+                <p>These propagate through the entire request chain for end-to-end tracing.</p>
+
+                <p><strong>Event Consumers (Background Workers):</strong> Four async consumers listen to RabbitMQ and update their service states:</p>
+                <ul>
+                    <li><strong>PaymentEventConsumer</strong> — listens for settlement/reversal/reconciliation events → updates payment audit trail</li>
+                    <li><strong>SettlementEventConsumer</strong> — listens for payment authorizations → triggers automated batch settlement</li>
+                    <li><strong>ReversalEventConsumer</strong> — listens for settlement/reconciliation events → enforces 30-day reversal window</li>
+                    <li><strong>ReconciliationEventConsumer</strong> — listens for all events → builds internal ledger for bank matching</li>
+                </ul>
+                <p>Verify middleware in logs:</p>
+                <pre data-lang="bash">docker compose logs -f payments | grep -E "correlation|consumer"</pre>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">09</div>
+                <h4>Authorize Your First Payment</h4>
+                <p>Send a POST request to the Payments service via Kong:</p>
+
+                <pre data-lang="bash">curl -X POST http://localhost:8000/api/v1/payments/authorize \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 11111111-1111-1111-1111-111111111111" \
+  -d '{
+    "PaymentId": "22222222-2222-2222-2222-222222222222",
+    "MerchantId": "MERCHANT-001",
+    "CustomerId": "CUSTOMER-001",
+    "Amount": 1250.00,
+    "Currency": "ZAR",
+    "Method": "CardPayment",
+    "Description": "Test payment via Kong",
+    "IdempotencyKey": "11111111-1111-1111-1111-111111111111",
+    "Metadata": {
+      "source": "testing-guide",
+      "environment": "local"
+    }
+  }'</pre>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Response</div>
+                    <pre data-lang="json">{
+  "Success": true,
+  "Data": {
+    "PaymentId": "22222222-2222-2222-2222-222222222222",
+    "Status": "Authorized",
+    "AuthorizationCode": "AUTH-A1B2C3D4E5F6",
+    "ExpiresAt": "2025-02-05T12:00:00Z",
+    "ErrorCode": null,
+    "ErrorMessage": null
+  },
+  "TraceId": "..."
+}</pre>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">10</div>
+                <h4>Test Idempotency (Critical)</h4>
+                <p>Re-run the exact same curl command. You should get an <strong>identical response</strong> with an added header <code>X-Idempotent-Replayed: true</code>.</p>
+
+                <div class="alert info">
+                    <div class="alert-title">⚡ Why This Matters</div>
+                    <p>In production, network retries are inevitable. Idempotency guarantees that replaying the same authorization request <strong>never</strong> creates a duplicate payment. This is the difference between a payment platform and a liability.</p>
+                </div>
+
+                <pre data-lang="bash"># Same command — should hit Redis cache, not DB
+curl -X POST http://localhost:8000/api/v1/payments/authorize \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 11111111-1111-1111-1111-111111111111" \
+  -d '{ ... same payload ... }' \
+  -v  # verbose to see X-Idempotent-Replayed header</pre>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">11</div>
+                <h4>Retrieve Payment by ID</h4>
+                <pre data-lang="bash">curl http://localhost:8000/api/v1/payments/22222222-2222-2222-2222-222222222222</pre>
+                <p>Returns the full Payment entity with all metadata.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">12</div>
+                <h4>Create 5 More Payments (for Settlement)</h4>
+                <p>Execute 5 more authorization requests with <strong>unique</strong> IdempotencyKeys and PaymentIds. Save the PaymentIds — you'll batch them in the next section.</p>
+
+                <pre data-lang="bash"># Example batch script (adjust UUIDs)
+for i in {1..5}; do
+  PAYMENT_ID=$(uuidgen)  # or use online UUID generator
+  IDEMPOTENCY_KEY=$(uuidgen)
+  
+  curl -X POST http://localhost:8000/api/v1/payments/authorize \
+    -H "Content-Type: application/json" \
+    -H "X-Idempotency-Key: $IDEMPOTENCY_KEY" \
+    -d "{
+      \"PaymentId\": \"$PAYMENT_ID\",
+      \"MerchantId\": \"MERCHANT-001\",
+      \"CustomerId\": \"CUSTOMER-00$i\",
+      \"Amount\": 500.00,
+      \"Currency\": \"ZAR\",
+      \"Method\": \"BankTransfer\",
+      \"IdempotencyKey\": \"$IDEMPOTENCY_KEY\"
+    }"
+  
+  echo "\n✓ Payment $i authorized: $PAYMENT_ID\n"
+done</pre>
+            </div>
+        </section>
+
+        <section id="settlements">
+            <h2>Test 2: Settlement Batching</h2>
+
+            <div class="step-card">
+                <div class="step-number">13</div>
+                <h4>Submit a Settlement Batch</h4>
+                <p>Collect the 5 PaymentIds from step 12 and submit them as a single settlement:</p>
+
+                <pre data-lang="bash">curl -X POST http://localhost:8000/api/v1/settlements \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 33333333-3333-3333-3333-333333333333" \
+  -d '{
+    "SettlementId": "44444444-4444-4444-4444-444444444444",
+    "PaymentIds": [
+      "PAYMENT-ID-1",
+      "PAYMENT-ID-2",
+      "PAYMENT-ID-3",
+      "PAYMENT-ID-4",
+      "PAYMENT-ID-5"
+    ],
+    "MerchantId": "MERCHANT-001",
+    "TotalAmount": 2500.00,
+    "Currency": "ZAR",
+    "IdempotencyKey": "33333333-3333-3333-3333-333333333333"
+  }'</pre>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Response</div>
+                    <pre data-lang="json">{
+  "Success": true,
+  "Data": {
+    "SettlementId": "44444444-4444-4444-4444-444444444444",
+    "Status": "Completed",
+    "BankReference": "BANK-44444444-20250203",
+    "AmountSettled": 2452.50,  // TotalAmount - fees (1.8%)
+    "ErrorCode": null
+  }
+}</pre>
+                </div>
+
+                <p><strong>Fee Breakdown:</strong></p>
+                <ul>
+                    <li>Interchange: 1.5% (R37.50)</li>
+                    <li>Platform fee: 0.3% (R7.50)</li>
+                    <li>Net to merchant: R2,455.00</li>
+                </ul>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">14</div>
+                <h4>Retrieve Settlement Details</h4>
+                <pre data-lang="bash">curl http://localhost:8000/api/v1/settlements/44444444-4444-4444-4444-444444444444</pre>
+            </div>
+        </section>
+
+        <section id="reversals">
+            <h2>Test 3: Payment Reversals</h2>
+
+            <div class="step-card">
+                <div class="step-number">15</div>
+                <h4>Full Reversal</h4>
+                <p>Reverse one of the authorized payments completely:</p>
+
+                <pre data-lang="bash">curl -X POST http://localhost:8000/api/v1/reversals \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 55555555-5555-5555-5555-555555555555" \
+  -d '{
+    "ReversalId": "66666666-6666-6666-6666-666666666666",
+    "OriginalPaymentId": "22222222-2222-2222-2222-222222222222",
+    "Amount": 1250.00,
+    "Reason": "Customer dispute - full refund",
+    "InitiatedBy": "support-agent-001",
+    "IdempotencyKey": "55555555-5555-5555-5555-555555555555"
+  }'</pre>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Response</div>
+                    <pre data-lang="json">{
+  "Success": true,
+  "Data": {
+    "ReversalId": "66666666-6666-6666-6666-666666666666",
+    "OriginalPaymentId": "22222222-2222-2222-2222-222222222222",
+    "Status": "Completed",
+    "AmountReversed": 1237.50,  // bank may settle slightly less
+    "BankReference": "REF-6666666666"
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">16</div>
+                <h4>Partial Reversal</h4>
+                <p>Reverse only R200 from another payment:</p>
+
+                <pre data-lang="bash">curl -X POST http://localhost:8000/api/v1/reversals \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 77777777-7777-7777-7777-777777777777" \
+  -d '{
+    "ReversalId": "88888888-8888-8888-8888-888888888888",
+    "OriginalPaymentId": "PAYMENT-ID-1",
+    "Amount": 200.00,
+    "Reason": "Partial refund - damaged goods",
+    "InitiatedBy": "system",
+    "IdempotencyKey": "77777777-7777-7777-7777-777777777777"
+  }'</pre>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">17</div>
+                <h4>List All Reversals for a Payment</h4>
+                <pre data-lang="bash">curl http://localhost:8000/api/v1/reversals/by-payment/PAYMENT-ID-1</pre>
+                <p>Returns an array of all reversals (both full and partial) tied to that payment.</p>
+            </div>
+        </section>
+
+        <section id="reconciliation">
+            <h2>Test 4: Reconciliation Run</h2>
+
+            <div class="step-card">
+                <div class="step-number">18</div>
+                <h4>Trigger a Reconciliation</h4>
+                <p>Run a reconciliation for MERCHANT-001 over the past 24 hours:</p>
+
+                <pre data-lang="bash">curl -X POST http://localhost:8000/api/v1/reconciliation/run \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: 99999999-9999-9999-9999-999999999999" \
+  -d '{
+    "ReconciliationId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "MerchantId": "MERCHANT-001",
+    "PeriodStart": "2025-02-02T00:00:00Z",
+    "PeriodEnd": "2025-02-03T23:59:59Z",
+    "IdempotencyKey": "99999999-9999-9999-9999-999999999999"
+  }'</pre>
+
+                <div class="alert info">
+                    <div class="alert-title">⚡ What Happens Under the Hood</div>
+                    <p>The reconciliation engine:</p>
+                    <ol>
+                        <li>Pulls all PayMesh internal records for MERCHANT-001 in the period</li>
+                        <li>Simulates pulling the bank's statement (in prod: MT940 file or API)</li>
+                        <li>Runs a two-way match on PaymentId</li>
+                        <li>Classifies discrepancies as MISSING, AMOUNT_MISMATCH, STATUS_MISMATCH, or DUPLICATE</li>
+                        <li>Persists each discrepancy with metadata</li>
+                    </ol>
+                </div>
+
+                <div class="alert success">
+                    <div class="alert-title">✓ Expected Response</div>
+                    <pre data-lang="json">{
+  "Success": true,
+  "Data": {
+    "ReconciliationId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "Status": "HasDiscrepancies",
+    "TotalRecords": 47,
+    "MatchedRecords": 40,
+    "DiscrepancyCount": 7,
+    "DiscrepancyAmount": 125.34,
+    "Discrepancies": [
+      {
+        "PaymentId": "...",
+        "ExpectedAmount": 500.00,
+        "ActualAmount": 499.50,
+        "DiscrepancyType": "AMOUNT_MISMATCH"
+      },
+      {
+        "PaymentId": "...",
+        "ExpectedAmount": 200.00,
+        "ActualAmount": 0,
+        "DiscrepancyType": "MISSING"
+      }
+      // ... 5 more
+    ]
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">19</div>
+                <h4>Retrieve Discrepancy Details</h4>
+                <pre data-lang="bash">curl http://localhost:8000/api/v1/reconciliation/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/discrepancies</pre>
+                <p>Returns the full list of discrepancies with metadata (PaymentId, amounts, types).</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">20</div>
+                <h4>Resolve a Discrepancy</h4>
+                <p>Mark a discrepancy as resolved with an operator note:</p>
+
+                <pre data-lang="bash">curl -X PATCH http://localhost:8000/api/v1/reconciliation/discrepancies/DISCREPANCY-ID/resolve \
+  -H "Content-Type: application/json" \
+  -d '{
+    "Note": "Bank confirmed late processing. Amount mismatch due to FX rounding. Approved by ops."
+  }'</pre>
+            </div>
+        </section>
+
+        <section id="validation">
+            <h2>Infrastructure Validation</h2>
+
+            <div class="step-card">
+                <div class="step-number">21</div>
+                <h4>Inspect RabbitMQ Queues</h4>
+                <p>Open <a href="http://localhost:15672" target="_blank">http://localhost:15672</a> (guest / guest)</p>
+                <p>Navigate to <strong>Queues</strong>. You should see:</p>
+                <ul>
+                    <li><code>paymesh.payments</code></li>
+                    <li><code>paymesh.settlements</code></li>
+                    <li><code>paymesh.reversals</code></li>
+                    <li><code>paymesh.reconciliation</code></li>
+                    <li><code>paymesh.dlq</code> (Dead Letter Queue — should be empty)</li>
+                </ul>
+                <p>Click on each queue to see message flow graphs and bindings.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">22</div>
+                <h4>Query PostgreSQL Directly</h4>
+                <pre data-lang="bash"># Connect to the PG container
+docker exec -it paymesh-core-postgres-1 psql -U paymesh -d paymesh_payments
+
+# Inside psql:
+SELECT id, merchant_id, amount, status, created_at 
+FROM payments 
+ORDER BY created_at DESC 
+LIMIT 5;</pre>
+
+                <p>You should see your test payments with <code>status = 'Authorized'</code>.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">23</div>
+                <h4>Check Redis Cache</h4>
+                <pre data-lang="bash"># Connect to Redis
+docker exec -it paymesh-core-redis-1 redis-cli -a paymesh_dev
+
+# Inside redis-cli:
+KEYS idempotency:*
+GET idempotency:11111111-1111-1111-1111-111111111111</pre>
+
+                <p>The cached response should be visible as JSON.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">24</div>
+                <h4>View Service Logs</h4>
+                <pre data-lang="bash"># All services
+docker compose logs -f --tail=100
+
+# Single service
+docker compose logs -f payments
+
+# Grep for errors
+docker compose logs | grep -i error</pre>
+            </div>
+        </section>
+
+        <section id="swagger">
+            <h2>Swagger / OpenAPI Exploration</h2>
+            <p>Each service exposes interactive API documentation:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Swagger UI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Payments</td>
+                        <td><a href="http://localhost:8080/swagger" target="_blank">http://localhost:8080/swagger</a></td>
+                    </tr>
+                    <tr>
+                        <td>Settlements</td>
+                        <td><a href="http://localhost:8081/swagger" target="_blank">http://localhost:8081/swagger</a></td>
+                    </tr>
+                    <tr>
+                        <td>Reversals</td>
+                        <td><a href="http://localhost:8082/swagger" target="_blank">http://localhost:8082/swagger</a></td>
+                    </tr>
+                    <tr>
+                        <td>Reconciliation</td>
+                        <td><a href="http://localhost:8083/swagger" target="_blank">http://localhost:8083/swagger</a></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Use the <strong>"Try it out"</strong> button to execute requests directly from the browser.</p>
+
+            <div class="alert info">
+                <div class="alert-title">💡 Pro Tip</div>
+                <p>The Swagger UIs are bypassing Kong and hitting services directly on their internal ports. In production, Kong would be the only exposed endpoint and these internal ports would be firewalled.</p>
+            </div>
+        </section>
+
+        <section id="troubleshooting">
+            <h2>Troubleshooting</h2>
+
+            <h3>Service Won't Start</h3>
+            <pre data-lang="bash"># Check container status
+docker compose ps
+
+# Inspect logs for crash reason
+docker compose logs SERVICE_NAME
+
+# Restart a single service
+docker compose restart payments</pre>
+
+            <h3>Database Connection Errors</h3>
+            <pre data-lang="bash"># Verify PG is healthy
+docker exec -it paymesh-core-postgres-1 pg_isready -U postgres
+
+# Check connection string in appsettings (inside container)
+docker exec -it paymesh-core-payments-1 cat /app/appsettings.json</pre>
+
+            <h3>RabbitMQ Not Accepting Connections</h3>
+            <pre data-lang="bash"># Check RabbitMQ status
+docker exec -it paymesh-core-rabbitmq-1 rabbitmqctl status
+
+# Verify the setup script ran
+docker compose logs rabbitmq-setup</pre>
+
+            <h3>401 Unauthorized from Kong</h3>
+            <p>The <code>ServiceAuthMiddleware</code> expects a valid JWT in the <code>Authorization</code> header. For local testing, you can:</p>
+            <ol>
+                <li>Generate a token using the <code>ServiceTokenHelper</code> class</li>
+                <li>Temporarily disable auth in <code>Program.cs</code> by commenting out <code>app.UseServiceAuth();</code></li>
+                <li>Call services directly on their internal ports (8080-8083) to bypass Kong</li>
+            </ol>
+
+            <h3>Idempotency Not Working</h3>
+            <pre data-lang="bash"># Verify Redis is up
+docker compose ps redis
+
+# Check if keys are being written
+docker exec -it paymesh-core-redis-1 redis-cli -a paymesh_dev KEYS "idempotency:*"</pre>
+
+            <h3>Nuclear Option: Full Reset</h3>
+            <pre data-lang="bash">docker compose down -v  # Deletes volumes
+.\setup.ps1             # Rebuild from scratch</pre>
+        </section>
+
+        <section id="next-steps">
+            <h2>Next Steps</h2>
+
+            <div class="alert">
+                <div class="alert-title">🚀 Taking It Further</div>
+                <ul>
+                    <li><strong>Load Testing:</strong> Use k6 or Gatling to simulate 1000 req/sec against Kong</li>
+                    <li><strong>Kubernetes Deploy:</strong> Apply the manifests in <code>infra/k8s/</code> to a local k8s cluster (Docker Desktop, minikube)</li>
+                    <li><strong>Custom Skills:</strong> Add your own business logic by creating new services that consume PayMesh events</li>
+                    <li><strong>Monitoring:</strong> Wire in Prometheus + Grafana to visualize latency, error rates, queue depth</li>
+                    <li><strong>Real Acquirer Integration:</strong> Swap the simulated bank calls in <code>PaymentService.cs</code> with HttpClient → actual payment gateway</li>
+                </ul>
+            </div>
+
+            <h3>Production Readiness Checklist</h3>
+            <ul>
+                <li>Replace <code>paymesh_dev</code> passwords with secrets manager (Vault / AWS Secrets Manager)</li>
+                <li>Enable mTLS between services (Istio / Linkerd service mesh)</li>
+                <li>Swap symmetric JWT with RS256 + JWKS rotation</li>
+                <li>Add OpenTelemetry instrumentation (traces → Jaeger, metrics → Prometheus)</li>
+                <li>Implement PCI-DSS compliant card data handling (tokenization)</li>
+                <li>Set up CI/CD pipeline (GitHub Actions → build → test → deploy to k8s)</li>
+                <li>Configure alerting (PagerDuty) on DLQ message count > 0</li>
+                <li>Load test with realistic traffic patterns before go-live</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>PayMesh Core — Built to the standard that South African financial infrastructure demands.</p>
+            <p style="margin-top: 1rem; opacity: 0.6;">Testing Guide v1.0 | Generated 2025-02-03</p>
+        </div>
+    </footer>
+
+    <script>
+        // Smooth scroll for navigation
+        document.querySelectorAll('nav a').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Animate step cards on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateX(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.step-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateX(-30px)';
+            card.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+            observer.observe(card);
+        });
+
+        // Add copy-to-clipboard for code blocks
+        document.querySelectorAll('pre').forEach(pre => {
+            const button = document.createElement('button');
+            button.textContent = 'Copy';
+            button.style.cssText = `
+                position: absolute;
+                top: 0.5rem;
+                right: 4rem;
+                background: var(--accent-blue);
+                color: var(--bg-primary);
+                border: none;
+                padding: 0.25rem 0.75rem;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 0.7rem;
+                cursor: pointer;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                text-transform: uppercase;
+                letter-spacing: 0.1em;
+            `;
+            
+            pre.style.position = 'relative';
+            pre.appendChild(button);
+            
+            pre.addEventListener('mouseenter', () => button.style.opacity = '1');
+            pre.addEventListener('mouseleave', () => button.style.opacity = '0');
+            
+            button.addEventListener('click', () => {
+                const code = pre.textContent.replace('Copy', '').trim();
+                navigator.clipboard.writeText(code);
+                button.textContent = 'Copied!';
+                setTimeout(() => button.textContent = 'Copy', 2000);
+            });
+        });
+    </script>
+</body>
+</html>

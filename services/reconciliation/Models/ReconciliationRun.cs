@@ -1,4 +1,6 @@
 using PayMesh.Shared.Contracts;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace PayMesh.Reconciliation.Models;
 
@@ -6,7 +8,7 @@ namespace PayMesh.Reconciliation.Models;
 /// A reconciliation run — represents one execution of the matching engine
 /// for a specific merchant and time window.
 /// </summary>
-[Microsoft.EntityFrameworkCore.Table("reconciliation_runs")]
+[Table("reconciliation_runs")]
 public class ReconciliationRun
 {
     public Guid                  Id               { get; set; } = Guid.NewGuid();
@@ -29,14 +31,14 @@ public class ReconciliationRun
     public DateTimeOffset        UpdatedAt        { get; set; } = DateTimeOffset.UtcNow;
     public Guid?                 CorrelationId    { get; set; }
 
-    [Microsoft.EntityFrameworkCore.ConcurrencyToken]
+    [ConcurrencyCheck]
     public long                  Version          { get; set; } = 0;
 }
 
 /// <summary>
 /// One discrepancy found during a reconciliation run.
 /// </summary>
-[Microsoft.EntityFrameworkCore.Table("reconciliation_discrepancies")]
+[Table("reconciliation_discrepancies")]
 public class ReconciliationDiscrepancy
 {
     public Guid   Id                  { get; set; } = Guid.NewGuid();

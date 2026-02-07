@@ -25,9 +25,9 @@ public class ReconciliationDbContext : DbContext
             e.Property(r => r.UpdatedAt).HasDefaultValueSql("NOW()");
 
             // Navigation: one run has many discrepancies
-            e.HasMany<ReconciliationDiscrepancy>(r => null)  // anonymous nav
+            e.HasMany<ReconciliationDiscrepancy>()
              .WithOne()
-             .HasForeignKey<ReconciliationDiscrepancy>(d => d.ReconciliationRunId)
+             .HasForeignKey(d => d.ReconciliationRunId)
              .OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.Cascade);
         });
 

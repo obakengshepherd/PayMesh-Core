@@ -1,52 +1,87 @@
+﻿using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 using PayMesh.Shared.Contracts;
 
 namespace PayMesh.Payments.Models;
 
-/// <summary>
-/// Core payment entity.
-///
-/// Design notes:
-///   - IdempotencyKey is UNIQUE-indexed → DB-level guarantee against duplicates
-///     even if the middleware cache somehow misses.
-///   - CreatedAt / UpdatedAt are UTC always; the app never stores local time.
-///   - Version is an optimistic-concurrency stamp — EF Core throws on conflict,
-///     so two services cannot silently overwrite each other's status update.
-/// </summary>
-[Microsoft.EntityFrameworkCore.Table("payments")]
 public class Payment
 {
-    public Guid             Id               { get; set; } = Guid.NewGuid();
-    public string           IdempotencyKey   { get; set; } = string.Empty;
+    [Key]
+    public Guid Id { get; set; }
 
-    // ── Who / What
-    public string           MerchantId       { get; set; } = string.Empty;
-    public string           CustomerId       { get; set; } = string.Empty;
-    public decimal          Amount           { get; set; }
-    public Currency         Currency         { get; set; }
-    public PaymentMethod    Method           { get; set; }
-    public string?          Description      { get; set; }
+    [Required]
+    [MaxLength(36)]
+    public string MerchantId { get; set; } = string.Empty;
 
-    // ── State machine
-    public PaymentStatus    Status           { get; set; } = PaymentStatus.Pending;
-    public string?          AuthorizationCode { get; set; }
-    public DateTimeOffset?  AuthorizedAt     { get; set; }
-    public DateTimeOffset?  AuthExpiry       { get; set; }  // authorization codes expire
+    [Required]
+    [MaxLength(36)]
+    public string CustomerId { get; set; } = string.Empty;
 
-    // ── Error capture
-    public string?          ErrorCode        { get; set; }
-    public string?          ErrorMessage     { get; set; }
+    [Required]
+    [Column(TypeName = "decimal(19,4)")]
+    public decimal Amount { get; set; }
 
-    // ── Audit trail (append-only in production; here stored inline for clarity)
-    public DateTimeOffset   CreatedAt        { get; set; } = DateTimeOffset.UtcNow;
-    public DateTimeOffset   UpdatedAt        { get; set; } = DateTimeOffset.UtcNow;
+    [Required]
+    public Currency Currency { get; set; } = Currency.USD;
 
-    // ── Optimistic concurrency
-    [Microsoft.EntityFrameworkCore.ConcurrencyToken]
-    public long             Version          { get; set; } = 0;
+    [Required]
+    public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
 
-    // ── Correlation (links back to the originating event)
-    public Guid?            CorrelationId    { get; set; }
+    [Required]
+    public PaymentMethod Method { get; set; } = PaymentMethod.CardPayment;
 
-    // ── Metadata (JSON column — flexible without schema migration)
-    public Dictionary<string, string> Metadata { get; set; } = new();
+    [MaxLength(256)]
+    public string? Description { get; set; }
+
+    [Required]
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    [ConcurrencyCheck]
+    public int Version { get; set; } = 1;
+
+    [MaxLength(128)]
+    public string? IdempotencyKey { get; set; }
+
+    // Correlation for tracing
+    public Guid CorrelationId { get; set; }
+
+    // Authorization fields
+    [MaxLength(64)]
+    public string? AuthorizationCode { get; set; }
+    public DateTimeOffset? AuthorizedAt { get; set; }
+    public DateTimeOffset? AuthExpiry { get; set; }
+
+    // Error reporting
+    [MaxLength(64)]
+    public string? ErrorCode { get; set; }
+    [MaxLength(512)]
+    public string? ErrorMessage { get; set; }
+
+    // Metadata stored as JSON in DB
+    [Column(TypeName = "text")]
+    public string? MetadataJson { get; set; }
+
+    [NotMapped]
+    public Dictionary<string,string> Metadata
+    {
+        get => string.IsNullOrEmpty(MetadataJson) ? new() : JsonSerializer.Deserialize<Dictionary<string,string>>(MetadataJson)!;
+        set => MetadataJson = JsonSerializer.Serialize(value ?? new Dictionary<string,string>());
+    }
+
+    public class PaymentConfiguration
+    {
+        public static void Configure(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Payment>()
+                .HasIndex(p => new { p.IdempotencyKey })
+                .IsUnique();
+
+            modelBuilder.Entity<Payment>()
+                .HasIndex(p => new { p.MerchantId, p.Status, p.CreatedAt });
+        }
+    }
 }
